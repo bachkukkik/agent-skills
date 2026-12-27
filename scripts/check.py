@@ -29,6 +29,8 @@ REQUIRED = {
         "ffprobe",
         "HYPERFRAMES_BROWSER_PATH",
         "Never watch the MP4",
+        "no API key",
+        "paid providers are opt-in",
     ],
     "render-verify": [
         "document.querySelectorAll",
@@ -51,9 +53,19 @@ KEY_PATTERNS = [
     re.compile(r"gh[pousr]_[A-Za-z0-9]{16,}"),
     re.compile(r"AKIA[A-Z0-9]{16}"),
     re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),
+    re.compile(r"\bEXA_API_" + r"KEY=([^\s\"']+)"),
+    re.compile(
+        r"(?i)\b(?:api_key|apikey|token|secret|password|passwd)"
+        + "="
+        + r"([^\s\"']{16,})"
+    ),
 ]
 
 failures = []
+
+
+def allowed_value(value):
+    return value.startswith("$") or value.startswith("<") or value == "***"
 
 
 def fail(message):
@@ -151,8 +163,11 @@ for path in sorted(ROOT.rglob("*")):
         fail(f"{path.relative_to(ROOT)}: cannot read: {exc}")
         continue
     for pattern in KEY_PATTERNS:
-        if pattern.search(data):
+        for match in pattern.finditer(data):
+            if match.groups() and allowed_value(match.group(1)):
+                continue
             fail(f"{path.relative_to(ROOT)}: contains a key-shaped literal")
+            break
 
 for message in failures:
     print(message)
