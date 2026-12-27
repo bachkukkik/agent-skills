@@ -41,6 +41,11 @@ REQUIRED = {
 
 FORBIDDEN = ["vision_analyze", "image_gen", "image_generate"]
 
+NON_VISUAL = re.compile(
+    r"non-?visual|no vision|never[^.]{0,60}(look|watch|open|view)|not look|without vision",
+    re.IGNORECASE,
+)
+
 KEY_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9_-]{16,}"),
     re.compile(r"gh[pousr]_[A-Za-z0-9]{16,}"),
@@ -123,6 +128,10 @@ else:
             for word in FORBIDDEN:
                 if word in text:
                     fail(f"{name}: contains forbidden text: {word}")
+            if not NON_VISUAL.search(text):
+                fail(f"{name}: missing non-visual rule")
+            if name in ("render-verify", "explainer-video") and "no gpu" not in text.lower():
+                fail(f"{name}: missing no-GPU statement")
 
     web_fetch = SKILLS / "web-fetch-escalation" / "SKILL.md"
     if web_fetch.is_file():
